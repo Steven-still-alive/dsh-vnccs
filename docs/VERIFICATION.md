@@ -21,12 +21,13 @@
 
 命令：`node scripts/test-offline.mjs`
 
-结果：**ALL OFFLINE TESTS PASSED — 365 checks**
+结果：**ALL OFFLINE TESTS PASSED — 380 checks**
 
 - 7 个官方 UI 模板均可加载，所有声明的语义字段都能读取默认值（无 undefined）。
 - 原始模板转为 API prompt 成功，节点数完整；填充后仍可转换；原模板对象未被修改。
 - `character.*` / `poses.*` / `outfit.*` / `emotion.*` / `additional.*` / `background.*` / `cg.*` / `model_profile` 的同步断言通过。
 - 非法字段、类型不符、模型预设越界、姿势数越界均按预期抛错；`character.name` / `outfit.name` 不符合 VNCCS `[A-Za-z0-9 _-]{1,120}` 规则也会在填充阶段被拒。
+- 安全断言：`browserLaunchArgs` 必须显式 `--remote-debugging-address=127.0.0.1`、不得带 `--remote-allow-origins=*` 或 `--no-sandbox`、必须使用隔离 profile；`runDir` 拒绝 `.`、`..`、`../escape`、`a/b`、`a\b`、`.hidden`、空串等。
 
 ## 3. 真实全链路
 
@@ -91,3 +92,14 @@
 - `character_cloner` 需先上传参考图并写 `cloner.source_images`；插件未实现自动上传。
 - SeedVR2 放大、完整分辨率的角色批量（12 姿势）、多服装/多表情大批量没有做性能/质量验收；本次为控制 8GB 显存测试负荷，使用 1 姿势、1024 目标分辨率、放大 off（相关模型文件现已出现在磁盘上）。
 - 测试实际写入了 VNCCS 输出库：角色 **Aria**、其 **Naked** 基础精灵、服装 **Moonlit Armor** 及其 1 张精灵；另下载了 VNCCS 运行时按需依赖。若不希望保留示例，可在 VNCCS 界面删除角色/服装；`runs/` 中的交付副本不受影响。
+
+## 6. 公开仓库安全审计（2026-12-27）
+
+- **审计对象**：从 GitHub API/codeload 下载的公开提交 `d959f31cd144334e049d962de78b4b3ad43366e6` tar 包；28 个 blob 的 Git SHA 与 GitHub tree API 逐一匹配（0 不一致），无符号链接、无可执行位、无子模块。
+- **密钥/隐私文本扫描**：27 个文本文件未发现 GitHub/云厂商 Token、私钥块、JWT/Bearer、硬编码密码/API Key 赋值、邮箱地址、`C:\Users\<用户名>` 或 POSIX 用户目录。URL 只有 GitHub 仓库地址、`http://127.0.0.1:*` 和 SVG 命名空间；IPv4 只有 `127.0.0.1`。绝对路径仅是本机盘符部署路径（`D:\Comfy-Desktop\...`、`D:\ComfyUI\...`），不含 Windows 用户名或 DSH 用户目录。
+- **唯一二进制文件**：`docs/assets/moonlit-armor-preview.png` 仅包含 `IHDR/IDAT/IEND` chunks；Pillow 报告 `PIL.info` 为空、EXIF 0 项、文本元数据 0 字符，没有隐藏工作流、提示词、URL、路径或邮箱。
+- **供应链**：`package.json` 为 `private:true`，无 dependencies/devDependencies/peerDependencies/optionalDependencies，无 npm `scripts`、无 `bin`、无安装钩子；代码只使用 Node 内置模块及本机 Chrome/Python。未发现 `eval` / `new Function`。
+- **发现并修复的问题 1（真实加固项）**：初版 `lib/cdp.js` 启动无头 Chrome 时带 `--remote-allow-origins=*`，会放宽 DevTools WebSocket 的来源校验；虽然端口只监听回环且是隔离 profile，仍不应允许任意网页 Origin。修复：移除该通配参数，显式 `--remote-debugging-address=127.0.0.1`，强化为可单测的 `browserLaunchArgs`。
+  - 加固后实测：Chrome/158 用审计专用端口 9444 与临时 profile 启动，`netstat` 显示仅 `127.0.0.1:9444 LISTENING`；Node 原生 WebSocket（无浏览器 Origin）正常 `Runtime.evaluate`、导航并取得 ComfyUI `clientId`；使用 `Origin: https://evil.example` 的 .NET ClientWebSocket 握手被拒 **HTTP 403**。插件实例的旧 Chrome 已重启/替换为加固参数，临时端口进程已清理。
+- **发现并修复的问题 2（低风险路径卫生）**：`runDir` 原来只做字符集检查，会接受 `.`/`..`/隐藏名。修复为“字母或数字开头、仅 `[A-Za-z0-9._-]`、最长 128、解析后必须仍在 `runsDir` 内”；加入离线断言。
+- **仍存在的非漏洞信息**：公开仓库包含 GitHub 用户名、项目自有的 MIT LICENSE、真实生成的角色预览图（已获用户公开确认）、测试时在本机产生的 promptId 与本机盘符部署路径；它们不包含凭据或系统账户名。历史提交中仍可看到初版通配 CDP 参数源码，但那不是密钥，HEAD 已修复。插件信任本机配置路径与 VNCCS/ComfyUI 代码，不面向不可信多用户主机或公网暴露。

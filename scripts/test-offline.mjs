@@ -10,6 +10,8 @@ import {
   describeTargets,
 } from '../lib/workflow.js'
 import { buildApiPrompt } from '../lib/prompt.js'
+import { browserLaunchArgs } from '../lib/cdp.js'
+import { runDir } from '../lib/jobs.js'
 
 const pluginDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cfg = resolveConfig({ runsDir: path.join(pluginDir, 'dev', 'test-runs') }, pluginDir)
@@ -186,5 +188,20 @@ for (const [wfId, def] of Object.entries(WORKFLOWS)) {
   assert.throws(() => fillWorkflow(t, 'character_creator', { 'poses.count': 99 }), /不能大于|超出/)
   checks += 5
   console.log('\nnegative validation assertions passed')
+}
+{
+  const cdpArgs = browserLaunchArgs(9333, 'C:\\isolated-profile', 'http://127.0.0.1:8190/')
+  ok(cdpArgs.includes('--remote-debugging-address=127.0.0.1'), 'CDP must bind explicitly to loopback')
+  ok(!cdpArgs.some((a) => a.startsWith('--remote-allow-origins')), 'CDP must not allow wildcard browser origins')
+  ok(!cdpArgs.includes('--no-sandbox'), 'headless Chrome must keep its sandbox')
+  ok(cdpArgs.includes('--user-data-dir=C:\\isolated-profile'), 'Chrome must use the dedicated profile')
+  ok(cdpArgs.at(-1) === 'http://127.0.0.1:8190/', 'Chrome starts on the local VNCCS URL')
+  for (const bad of ['.', '..', '../escape', 'a/b', 'a\\b', '.hidden', '', '../x']) {
+    assert.throws(() => runDir(cfg, bad), /非法 runId/u, `runDir rejects ${JSON.stringify(bad)}`)
+    checks += 1
+  }
+  ok(runDir(cfg, '20261227-160403-outfit-smoke-ad8f').startsWith(cfg.runsDir), 'normal runId stays inside runsDir')
+  ok(runDir(cfg, 'label-with..dots-ok').startsWith(cfg.runsDir), 'interior dots are safe and accepted')
+  console.log('security hardening assertions passed')
 }
 console.log(`\nALL OFFLINE TESTS PASSED — ${checks} checks`)

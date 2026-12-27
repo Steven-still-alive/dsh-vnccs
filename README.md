@@ -133,7 +133,7 @@ VNCCS 的 `VNCCS_PoseManager` 不是纯后端节点：每次执行都会向浏�
 
 ## 验证状态
 
-- **离线**：`node scripts/test-offline.mjs` 全部通过（365 项断言）——7 个官方模板加载、每个语义字段默认值可读、填充后仍可转成 API prompt、特殊同步与模型预设、非法字段/类型被拒。
+- **离线**：`node scripts/test-offline.mjs` 全部通过（380 项断言）——7 个官方模板加载、每个语义字段默认值可读、填充后仍可转成 API prompt、特殊同步与模型预设、非法字段/类型被拒，并包含无头 Chrome 启动参数与 `runId` 路径约束的安全断言。
 - **真实全链路**：`character_creator`（含 1 个 PoseManager 姿势、无头前端同步、Qwen Turbo 6 步采样、关闭放大）真实完成并交付 656×1584 PNG；由 DSH 插件工具 `vnccs_fill(mode="run", detach=true)` 自己拉起无头 Chrome 的宿主路径也已成功，确定性重跑未重写文件时由“已有产出回退”交付。
 - **真实服装流程**：`character_clothes` 用 `vnccs_fill` 填参→宿主自动刷新 Aria 角色资料→自动创建 `Moonlit Armor`→无头前端协同→Clothes Designer 预览 → Character Generator 生成 → `vnccs_job` 自动交付 `Sprites/Moonlit Armor/Neutral/sprite_pose_0001.png`（656×1584）。
 - 详细实测记录、promptId、产物路径与踩坑见 `docs/VERIFICATION.md`。
@@ -147,7 +147,16 @@ VNCCS 的 `VNCCS_PoseManager` 不是纯后端节点：每次执行都会向浏�
 - `background_creator` 的字段填充齐全；其生成链路（SeedVR2、MOSS 等）尚未在此机器完整实测，先当作实验性 run。
 - `cg_creator` 的 3D 摆位、相机轨迹、FOV、光照等是前端交互状态，`pose_scenes` 结构很大；v0.1 只把常用标量字段填入，**CG 的自动化运行/交付为实验性**，不要把 `/prompt` 成功等同于能还原你想摆的 3D 构图。必要时仍用 VNCCS 页面调整 CG。
 - 截图/视频/3D 产物种类很多，交付只按新产生/变更的媒体文件收集，最多 `maxDeliverables`（默认 500）；未列出的文件仍在 ComfyUI 输出目录。
-- 本插件不管理模型下载、不安装节点、不修改角色/服装/背景库；需要下载时用 VNCCS 自带 Control Center 或另行授权。
+- 本插件不管理模型下载、不安装节点；`fill_only` 不改角色/服装/背景库；`run` 会让 VNCCS 按工作流保存新角色/服装/精灵（服装生成前可能先注册新服装）。
+
+## 安全模型
+
+- **仅回环网络**：默认只访问 `http://127.0.0.1:8190`；没有公网监听端口，也没有遥测。无头 Chrome 的 DevTools 调试端口只绑定 `127.0.0.1`，**不启用 `--remote-allow-origins=*`**；已实测跨源 `Origin: https://evil.example` 的 CDP WebSocket 握手返回 HTTP 403，而本机 Node 客户端正常。
+- **隔离浏览器**：Chrome 使用 `runs/_browser-profile` 下的专用 profile，不读取你日常浏览器的 cookies、历史或登录态；`runs/` 被 `.gitignore` 排除，不会进入 Git 仓库。不要在插件运行期间把该目录或 `browser.json` 同步/上传到不可信位置。
+- **无第三方依赖**：`package.json` 没有 `dependencies`、`devDependencies`、安装脚本或可执行 bin；核心只用 Node 内置模块。无 `eval`/`new Function`；外部进程只有按配置路径启动的本机 Python（ComfyUI）和本机 Chrome，以及 Windows 自带的 `taskkill.exe`。
+- **输入边界**：`runId` 只允许字母/数字开头且不含路径分隔符的受限名称，解析后的目录必须仍在 `runsDir` 内；工作流模板/字段只写已存在的 JSON 路径。无头页面只加载本机 ComfyUI 前端和本插件填充的官方模板。
+- **隐私/仓库卫生**：仓库与文档不含密码、Token、Cookie、浏览器 profile、用户目录名（`C:\Users\<用户名>`）或生成图片的内嵌元数据；唯一 PNG 预览只有 `IHDR/IDAT/IEND` 块，没有文本/EXIF。文档仍包含本机盘符路径（如 `D:\Comfy-Desktop\...`）作为部署复现说明，这属于环境信息而非凭据。
+- **信任边界**：插件以当前用户权限运行，信任本机 `vnccsDir`、`comfyUrl`、`pythonExe`、`browserExe` 和 `extraModelPathsConfig` 配置以及 VNCCS/ComfyUI 自身代码；不适用于多租户主机或把 8190/浏览器调试端口暴露到不可信网络。`run` 模式会按用户意图写入 VNCCS 输出/服装库，属于功能行为而非漏洞。
 
 ## 配置（`cordis.patch.yml`）
 
