@@ -1,0 +1,18 @@
+# dsh-vnccs：把 VNCCS 官方工作流接到 DSH。
+# 默认只填充（fill_only）。要自动提交/交付，在调用 vnccs_fill 时传 mode: run，
+# 或把 defaultMode 改成 run。
+#
+# 这里只放本机专用覆盖项，其余默认值在 lib/config.js：
+#   runsDir        每次填充/运行的产物目录（默认 <插件目录>/runs）
+#   autoStart      VNCCS 实例离线时是否自动后台启动（默认 true）
+#   launchArgs     自定义启动参数（默认按 comfyUrl 的端口、模型路径 YAML 等生成）
+#   modelRoots     模型搜索根目录数组
+- insert:
+    - id: vnccs
+      name: 'dsh-vnccs'
+      config:
+        comfyUrl: 'http://127.0.0.1:8190'
+        vnccsDir: 'D:\Comfy-Desktop\ComfyUI-Installs\ComfyUI\ComfyUI\custom_nodes\vnccs'
+        outputDir: 'D:\Comfy-Desktop\ComfyUI-Shared\output'
+        autoStart: true
+        defaultMode: 'fill_only'

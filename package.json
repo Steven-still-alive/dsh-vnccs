@@ -1,0 +1,47 @@
+{
+  "name": "dsh-vnccs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local VNCCS workflow automation for DeepSeek Harness: fill validated parameters into official VNCCS workflows, optionally run them on a dedicated ComfyUI instance, track jobs and deliver results.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "comfyui",
+    "vnccs",
+    "visual-novel",
+    "workflow"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Steven-still-alive/dsh-vnccs.git"
+  },
+  "homepage": "https://github.com/Steven-still-alive/dsh-vnccs#readme",
+  "bugs": {
+    "url": "https://github.com/Steven-still-alive/dsh-vnccs/issues"
+  },
+  "license": "MIT"
+}

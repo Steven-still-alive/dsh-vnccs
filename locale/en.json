@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "VNCCS workflow studio",
+    "description": "Turns a natural-language brief into validated parameters for official VNCCS workflows: fill character, outfit, expression, pose and background fields and review the change list. Optionally submits to the dedicated VNCCS ComfyUI instance (default 127.0.0.1:8190), tracks the job, and copies generated characters, sprites and backgrounds into that run's deliverables folder. Defaults to fill-only; local loopback only; never edits VNCCS source or official templates. Qwen Image 2.1 fields and model preflight are implemented; cloner and CG 3D automation remain experimental."
+  }
+}

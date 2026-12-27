@@ -1,0 +1,15 @@
+# Runtime data — never commit: generated sprites/archives, browser profile
+# (cookies, local/session storage), job logs and downloaded cache state.
+/runs/
+/dev/
+/node_modules/
+*.log
+*.tmp
+*.part
+*.vnccs-part
+*.incomplete
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
